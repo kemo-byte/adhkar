@@ -169,6 +169,10 @@ const HomePage = () => {
         </button>
       </div>
 
+      <div className='w-full max-w-sm mt-2 text-center'>
+        <a href="https://kemobyte.netlify.app">Made With ❤️ By KemoByte</a>
+      </div>
+
       {/* ── Add Modal ── */}
       {showAdd && <AddDhikrModal onClose={() => setShowAdd(false)} />}
     </div>
