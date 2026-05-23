@@ -165,14 +165,14 @@ const LoginPage = () => {
           </button>
         </form>
 
-        <button
+        {/* <button
           id="go-to-register-btn"
           onClick={() => navigate('/register')}
           className="mt-4 w-full text-center text-sm text-slate-500 dark:text-slate-400
                      hover:text-gold-600 dark:hover:text-gold-400 transition"
         >
           {t('noAccount')}
-        </button>
+        </button> */}
 
         <button
           id="login-back-home-btn"
