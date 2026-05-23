@@ -1,0 +1,218 @@
+// src/pages/AdhkarReadingPage.js
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAdhkar } from '../context/AdhkarContext';
+
+const CATEGORY_LABELS = {
+  morning: { en: 'Morning Adhkar', ar: 'أذكار الصباح' },
+  evening: { en: 'Evening Adhkar', ar: 'أذكار المساء' },
+};
+
+const AdhkarReadingPage = () => {
+  const { category } = useParams();          // 'morning' | 'evening'
+  const navigate     = useNavigate();
+  const { getByCategory, loading } = useAdhkar();
+
+  const adhkar    = getByCategory(category);
+  const total     = adhkar.length;
+
+  const [index, setIndex]     = useState(0);
+  const [counter, setCounter] = useState(0); // how many times user tapped this dhikr
+  const [animDir, setAnimDir] = useState(''); // 'left' | 'right'
+
+  const touchStartX = useRef(null);
+  const cardRef     = useRef(null);
+
+  const current = adhkar[index];
+
+  // Reset counter when dhikr changes
+  useEffect(() => { setCounter(0); }, [index]);
+
+  // ── Navigation ────────────────────────────────────────────
+  const goNext = useCallback(() => {
+    if (index < total - 1) {
+      setAnimDir('left');
+      setTimeout(() => { setIndex(i => i + 1); setAnimDir(''); }, 200);
+    }
+  }, [index, total]);
+
+  const goPrev = useCallback(() => {
+    if (index > 0) {
+      setAnimDir('right');
+      setTimeout(() => { setIndex(i => i - 1); setAnimDir(''); }, 200);
+    }
+  }, [index]);
+
+  // ── Swipe support ─────────────────────────────────────────
+  const onTouchStart = e => { touchStartX.current = e.touches[0].clientX; };
+  const onTouchEnd   = e => {
+    if (touchStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(dx) > 50) {
+      // RTL: swipe left = next; swipe right = prev
+      dx < 0 ? goNext() : goPrev();
+    }
+    touchStartX.current = null;
+  };
+
+  // ── Counter tap ───────────────────────────────────────────
+  const handleCounterTap = () => {
+    if (current && counter < current.count) {
+      setCounter(c => c + 1);
+    }
+  };
+
+  const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
+  const label    = CATEGORY_LABELS[category] || { en: 'Adhkar', ar: 'الأذكار' };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-navy-900">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-gold-500 border-t-transparent rounded-full animate-spin"/>
+          <p className="text-slate-500 dark:text-slate-400">جارٍ التحميل…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!total) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6
+                      bg-gradient-to-b from-slate-100 to-blue-50 dark:from-navy-900 dark:to-navy-800">
+        <p className="text-2xl arabic-text text-slate-600 dark:text-slate-300 text-center">
+          لا توجد أذكار في هذه الفئة بعد
+        </p>
+        <button onClick={() => navigate('/')} className="btn-gold">العودة للرئيسية</button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="min-h-screen flex flex-col bg-gradient-to-b from-slate-100 to-blue-50
+                 dark:from-navy-900 dark:to-navy-800 select-none"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* ── Top bar ── */}
+      <div className="flex items-center justify-between px-5 pt-6 pb-3">
+        <button
+          id="back-btn"
+          onClick={() => navigate('/')}
+          className="w-10 h-10 flex items-center justify-center rounded-full
+                     bg-white/60 dark:bg-navy-700/60 shadow-sm hover:bg-white dark:hover:bg-navy-600
+                     transition-all"
+          aria-label="رجوع"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-slate-700 dark:text-slate-200 rtl:rotate-180"
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+
+        <span className="text-slate-600 dark:text-slate-300 font-semibold text-base tracking-wide">
+          {index + 1} / {total}
+        </span>
+
+        <div className="w-10"/> {/* spacer */}
+      </div>
+
+      {/* ── Progress bar ── */}
+      <div className="px-5 mb-1">
+        <div className="h-1 w-full bg-slate-200 dark:bg-navy-700 rounded-full overflow-hidden">
+          <div className="progress-bar" style={{ width: `${progress}%` }}/>
+        </div>
+      </div>
+
+      {/* ── Category label ── */}
+      <p className="text-center text-xs text-gold-600 dark:text-gold-400 font-semibold uppercase tracking-widest mt-2">
+        {label.en}
+      </p>
+
+      {/* ── Dhikr card ── */}
+      <div className="flex-1 flex items-center justify-center px-6">
+        <div
+          ref={cardRef}
+          style={{
+            opacity:    animDir ? 0 : 1,
+            transform:  animDir === 'left'  ? 'translateX(-40px)' :
+                        animDir === 'right' ? 'translateX(40px)'  : 'translateX(0)',
+            transition: 'opacity 0.2s ease, transform 0.2s ease',
+          }}
+          className="w-full max-w-sm text-center"
+        >
+          <p className="arabic-text text-3xl leading-loose text-slate-800 dark:text-slate-100 mb-8">
+            {current?.text}
+          </p>
+
+          {/* Counter badge — tap to count */}
+          <button
+            id="counter-tap-btn"
+            onClick={handleCounterTap}
+            aria-label="عدّاد الذكر"
+            className={`
+              inline-flex flex-col items-center gap-1 px-8 py-3 rounded-2xl
+              border-2 transition-all duration-200 active:scale-95
+              ${counter >= (current?.count || 1)
+                ? 'bg-gold-500 border-gold-500 text-white shadow-lg shadow-gold-200 dark:shadow-gold-900/30'
+                : 'bg-white/70 dark:bg-navy-700/70 border-gold-300 dark:border-gold-700 text-gold-700 dark:text-gold-300'}
+            `}
+          >
+            <span className="text-2xl font-bold">{counter} / {current?.count}</span>
+            <span className="text-xs opacity-70">{counter >= (current?.count || 1) ? '✓ أُتمَّ' : 'اضغط للعدّ'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Bottom navigation ── */}
+      <div className="px-5 pb-8 pt-4 flex items-center justify-between gap-3">
+        <button
+          id="prev-btn"
+          onClick={goPrev}
+          disabled={index === 0}
+          className={`
+            flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm
+            border-2 transition-all duration-200 active:scale-95
+            ${index === 0
+              ? 'border-slate-200 dark:border-navy-700 text-slate-300 dark:text-navy-600 cursor-not-allowed'
+              : 'border-slate-300 dark:border-navy-600 text-slate-700 dark:text-slate-200 hover:border-gold-400'}
+          `}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Previous
+        </button>
+
+        {/* Swipe hint */}
+        <div className="flex flex-col items-center text-slate-400 dark:text-navy-500 text-xs swipe-hint">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+          </svg>
+          Swipe
+        </div>
+
+        <button
+          id="next-btn"
+          onClick={goNext}
+          disabled={index === total - 1}
+          className={`
+            flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm
+            transition-all duration-200 active:scale-95
+            ${index === total - 1
+              ? 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-navy-500 cursor-not-allowed'
+              : 'btn-gold'}
+          `}
+        >
+          Next
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default AdhkarReadingPage;
