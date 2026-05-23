@@ -2,23 +2,20 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAdhkar } from '../context/AdhkarContext';
-
-const CATEGORY_LABELS = {
-  morning: { en: 'Morning Adhkar', ar: 'أذكار الصباح' },
-  evening: { en: 'Evening Adhkar', ar: 'أذكار المساء' },
-};
+import { useLang }   from '../context/LanguageContext';
 
 const AdhkarReadingPage = () => {
   const { category } = useParams();          // 'morning' | 'evening'
   const navigate     = useNavigate();
   const { getByCategory, loading } = useAdhkar();
+  const { t, isRTL } = useLang();
 
   const adhkar    = getByCategory(category);
   const total     = adhkar.length;
 
-  const [index, setIndex]     = useState(0);
-  const [counter, setCounter] = useState(0); // how many times user tapped this dhikr
-  const [animDir, setAnimDir] = useState(''); // 'left' | 'right'
+  const [index,   setIndex]   = useState(0);
+  const [counter, setCounter] = useState(0);
+  const [animDir, setAnimDir] = useState('');
 
   const touchStartX = useRef(null);
   const cardRef     = useRef(null);
@@ -49,7 +46,6 @@ const AdhkarReadingPage = () => {
     if (touchStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     if (Math.abs(dx) > 50) {
-      // RTL: swipe left = next; swipe right = prev
       dx < 0 ? goNext() : goPrev();
     }
     touchStartX.current = null;
@@ -63,14 +59,19 @@ const AdhkarReadingPage = () => {
   };
 
   const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
-  const label    = CATEGORY_LABELS[category] || { en: 'Adhkar', ar: 'الأذكار' };
+
+  const categoryLabels = {
+    morning: { label: t('morningAdhkar'), desc: t('morningDesc') },
+    evening: { label: t('eveningAdhkar'), desc: t('eveningDesc') },
+  };
+  const label = categoryLabels[category] || { label: t('morningAdhkar'), desc: '' };
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-navy-900">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-gold-500 border-t-transparent rounded-full animate-spin"/>
-          <p className="text-slate-500 dark:text-slate-400">جارٍ التحميل…</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('loading')}</p>
         </div>
       </div>
     );
@@ -78,18 +79,22 @@ const AdhkarReadingPage = () => {
 
   if (!total) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6
-                      bg-gradient-to-b from-slate-100 to-blue-50 dark:from-navy-900 dark:to-navy-800">
+      <div
+        dir={isRTL ? 'rtl' : 'ltr'}
+        className="min-h-screen flex flex-col items-center justify-center gap-4 px-6
+                   bg-gradient-to-b from-slate-100 to-blue-50 dark:from-navy-900 dark:to-navy-800"
+      >
         <p className="text-2xl arabic-text text-slate-600 dark:text-slate-300 text-center">
-          لا توجد أذكار في هذه الفئة بعد
+          {t('noAdhkar')}
         </p>
-        <button onClick={() => navigate('/')} className="btn-gold">العودة للرئيسية</button>
+        <button onClick={() => navigate('/')} className="btn-gold">{t('backHome')}</button>
       </div>
     );
   }
 
   return (
     <div
+      dir={isRTL ? 'rtl' : 'ltr'}
       className="min-h-screen flex flex-col bg-gradient-to-b from-slate-100 to-blue-50
                  dark:from-navy-900 dark:to-navy-800 select-none"
       onTouchStart={onTouchStart}
@@ -103,7 +108,7 @@ const AdhkarReadingPage = () => {
           className="w-10 h-10 flex items-center justify-center rounded-full
                      bg-white/60 dark:bg-navy-700/60 shadow-sm hover:bg-white dark:hover:bg-navy-600
                      transition-all"
-          aria-label="رجوع"
+          aria-label={t('back')}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-slate-700 dark:text-slate-200 rtl:rotate-180"
             fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -126,9 +131,12 @@ const AdhkarReadingPage = () => {
       </div>
 
       {/* ── Category label ── */}
-      <p className="text-center text-xs text-gold-600 dark:text-gold-400 font-semibold uppercase tracking-widest mt-2">
-        {label.en}
-      </p>
+      <div className="text-center mt-2">
+        <p className="text-xs text-gold-600 dark:text-gold-400 font-semibold uppercase tracking-widest">
+          {label.label}
+        </p>
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{label.desc}</p>
+      </div>
 
       {/* ── Dhikr card ── */}
       <div className="flex-1 flex items-center justify-center px-6">
@@ -150,7 +158,7 @@ const AdhkarReadingPage = () => {
           <button
             id="counter-tap-btn"
             onClick={handleCounterTap}
-            aria-label="عدّاد الذكر"
+            aria-label={t('tapToCount')}
             className={`
               inline-flex flex-col items-center gap-1 px-8 py-3 rounded-2xl
               border-2 transition-all duration-200 active:scale-95
@@ -160,7 +168,9 @@ const AdhkarReadingPage = () => {
             `}
           >
             <span className="text-2xl font-bold">{counter} / {current?.count}</span>
-            <span className="text-xs opacity-70">{counter >= (current?.count || 1) ? '✓ أُتمَّ' : 'اضغط للعدّ'}</span>
+            <span className="text-xs opacity-70">
+              {counter >= (current?.count || 1) ? t('completed') : t('tapToCount')}
+            </span>
           </button>
         </div>
       </div>
@@ -182,7 +192,7 @@ const AdhkarReadingPage = () => {
           <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
           </svg>
-          Previous
+          {t('previous')}
         </button>
 
         {/* Swipe hint */}
@@ -190,7 +200,7 @@ const AdhkarReadingPage = () => {
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
           </svg>
-          Swipe
+          {t('swipe')}
         </div>
 
         <button
@@ -205,7 +215,7 @@ const AdhkarReadingPage = () => {
               : 'btn-gold'}
           `}
         >
-          Next
+          {t('next')}
           <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
           </svg>

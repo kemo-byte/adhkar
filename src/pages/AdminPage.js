@@ -3,8 +3,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAdhkar } from '../context/AdhkarContext';
 import { useAuth }   from '../context/AuthContext';
+import { useLang }   from '../context/LanguageContext';
 import AddDhikrModal from '../components/AddDhikrModal';
 import ThemeToggle    from '../components/ThemeToggle';
+import LanguageToggle from '../components/LanguageToggle';
 
 const CATEGORY_TAG_STYLES = {
   morning: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
@@ -12,18 +14,18 @@ const CATEGORY_TAG_STYLES = {
   both:    'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
 };
 
-const CATEGORY_LABELS = { morning: 'morning', evening: 'evening', both: 'both' };
-const FILTER_OPTIONS  = ['all', 'morning', 'evening', 'both'];
+const FILTER_OPTIONS = ['all', 'morning', 'evening', 'both'];
 
 const AdminPage = () => {
-  const navigate              = useNavigate();
+  const navigate                         = useNavigate();
   const { adhkar, deleteDhikr, loading } = useAdhkar();
-  const { logout }            = useAuth();
+  const { logout, currentUser }          = useAuth();
+  const { t, isRTL }                    = useLang();
 
-  const [editItem,   setEditItem]   = useState(null);
-  const [showAdd,    setShowAdd]    = useState(false);
-  const [filter,     setFilter]     = useState('all');
-  const [deleteId,   setDeleteId]   = useState(null); // confirm deletion
+  const [editItem,    setEditItem]    = useState(null);
+  const [showAdd,     setShowAdd]     = useState(false);
+  const [filter,      setFilter]      = useState('all');
+  const [deleteId,    setDeleteId]    = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filtered = adhkar
@@ -40,9 +42,19 @@ const AdminPage = () => {
     navigate('/');
   };
 
+  const categoryLabel = cat => {
+    if (cat === 'morning') return t('filterMorning');
+    if (cat === 'evening') return t('filterEvening');
+    if (cat === 'both')    return t('filterBoth');
+    return cat;
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-100 to-blue-50
-                    dark:from-navy-900 dark:to-navy-800 flex flex-col animate-fade-in">
+    <div
+      dir={isRTL ? 'rtl' : 'ltr'}
+      className="min-h-screen bg-gradient-to-b from-slate-100 to-blue-50
+                 dark:from-navy-900 dark:to-navy-800 flex flex-col animate-fade-in"
+    >
 
       {/* ── Header ── */}
       <div className="sticky top-0 z-30 glass-card border-b border-slate-200 dark:border-navy-700
@@ -52,7 +64,7 @@ const AdminPage = () => {
           onClick={() => navigate('/')}
           className="w-9 h-9 flex items-center justify-center rounded-full
                      bg-slate-100 dark:bg-navy-700 hover:bg-slate-200 dark:hover:bg-navy-600 transition"
-          aria-label="رجوع"
+          aria-label={t('back')}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-slate-700 dark:text-slate-200 rtl:rotate-180"
             fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -60,16 +72,22 @@ const AdminPage = () => {
           </svg>
         </button>
 
-        <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">Manage Adhkar</h1>
+        <div className="flex flex-col items-center">
+          <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('manageAdhkar')}</h1>
+          {currentUser?.displayName && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">{currentUser.displayName}</p>
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           <button
             id="logout-btn"
             onClick={handleLogout}
             className="w-9 h-9 flex items-center justify-center rounded-full
                        bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 transition"
-            aria-label="تسجيل الخروج"
+            aria-label={t('logout')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-red-500" fill="none"
               viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -89,7 +107,7 @@ const AdminPage = () => {
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="ابحث عن ذكر..."
+            placeholder={t('searchPlaceholder')}
             dir="rtl"
             className="w-full pl-4 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-navy-600
                        bg-white dark:bg-navy-800 text-slate-800 dark:text-slate-100
@@ -115,7 +133,10 @@ const AdminPage = () => {
                   : 'bg-white dark:bg-navy-800 border-slate-200 dark:border-navy-600 text-slate-600 dark:text-slate-300 hover:border-gold-400'}
               `}
             >
-              {f === 'all' ? 'الكل' : f === 'morning' ? 'صباح' : f === 'evening' ? 'مساء' : 'كلاهما'}
+              {f === 'all' ? t('filterAll')
+                : f === 'morning' ? t('filterMorning')
+                : f === 'evening' ? t('filterEvening')
+                : t('filterBoth')}
             </button>
           ))}
         </div>
@@ -123,9 +144,9 @@ const AdminPage = () => {
         {/* ── Stats ── */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'إجمالي',  value: adhkar.length, icon: '📿' },
-            { label: 'صباح',    value: adhkar.filter(d => d.category === 'morning' || d.category === 'both').length, icon: '☀️' },
-            { label: 'مساء',    value: adhkar.filter(d => d.category === 'evening' || d.category === 'both').length, icon: '🌙' },
+            { label: t('total'),   value: adhkar.length, icon: '📿' },
+            { label: t('morning'), value: adhkar.filter(d => d.category === 'morning' || d.category === 'both').length, icon: '☀️' },
+            { label: t('evening'), value: adhkar.filter(d => d.category === 'evening' || d.category === 'both').length, icon: '🌙' },
           ].map(s => (
             <div key={s.label} className="glass-card rounded-2xl p-3 text-center">
               <p className="text-xl mb-0.5">{s.icon}</p>
@@ -143,10 +164,10 @@ const AdminPage = () => {
         ) : filtered.length === 0 ? (
           <div className="text-center py-16 text-slate-400 dark:text-navy-500">
             <p className="text-5xl mb-3">📭</p>
-            <p className="text-sm">لا توجد نتائج</p>
+            <p className="text-sm">{t('noResults')}</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 pb-24">
             {filtered.map(dhikr => (
               <div
                 key={dhikr.id}
@@ -161,7 +182,7 @@ const AdminPage = () => {
                     onClick={() => setDeleteId(dhikr.id)}
                     className="w-8 h-8 flex items-center justify-center rounded-lg
                                text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition shrink-0"
-                    aria-label="حذف"
+                    aria-label={t('delete')}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none"
                       viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -178,7 +199,7 @@ const AdminPage = () => {
                   </span>
                   {/* Category tag */}
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${CATEGORY_TAG_STYLES[dhikr.category] || ''}`}>
-                    {CATEGORY_LABELS[dhikr.category]}
+                    {categoryLabel(dhikr.category)}
                   </span>
                   {/* Edit button */}
                   <button
@@ -187,7 +208,7 @@ const AdminPage = () => {
                     className="ms-auto px-3 py-1 rounded-full text-xs font-semibold border border-gold-300 dark:border-gold-700
                                text-gold-700 dark:text-gold-400 hover:bg-gold-50 dark:hover:bg-gold-900/20 transition"
                   >
-                    تعديل
+                    {t('edit')}
                   </button>
                 </div>
               </div>
@@ -205,7 +226,7 @@ const AdminPage = () => {
         <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4"/>
         </svg>
-        إضافة ذكر جديد
+        {t('addNewDhikr')}
       </button>
 
       {/* ── Add / Edit Modal ── */}
@@ -221,9 +242,9 @@ const AdminPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in px-6">
           <div className="glass-card rounded-3xl p-6 w-full max-w-xs text-center animate-scale-in">
             <div className="text-4xl mb-3">🗑️</div>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">تأكيد الحذف</h3>
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">{t('confirmDelete')}</h3>
             <p className="text-slate-500 dark:text-slate-400 text-sm mb-5">
-              هل أنت متأكد من حذف هذا الذكر؟ لا يمكن التراجع عن هذا الإجراء.
+              {t('confirmDeleteMsg')}
             </p>
             <div className="flex gap-3">
               <button
@@ -231,14 +252,14 @@ const AdminPage = () => {
                 onClick={() => setDeleteId(null)}
                 className="flex-1 btn-outline text-sm py-2.5"
               >
-                إلغاء
+                {t('cancel')}
               </button>
               <button
                 id="confirm-delete-btn"
                 onClick={() => handleDelete(deleteId)}
                 className="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-2xl py-2.5 text-sm transition active:scale-95"
               >
-                حذف
+                {t('delete')}
               </button>
             </div>
           </div>

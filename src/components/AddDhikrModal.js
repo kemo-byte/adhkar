@@ -1,15 +1,11 @@
 // src/components/AddDhikrModal.js
 import React, { useState } from 'react';
 import { useAdhkar } from '../context/AdhkarContext';
-
-const CATEGORIES = [
-  { value: 'morning', label: 'Morning' },
-  { value: 'evening', label: 'Evening' },
-  { value: 'both',    label: 'Both'    },
-];
+import { useLang }   from '../context/LanguageContext';
 
 const AddDhikrModal = ({ onClose, editItem = null }) => {
   const { addDhikr, updateDhikr } = useAdhkar();
+  const { t, isRTL }              = useLang();
   const isEdit = !!editItem;
 
   const [text,     setText]     = useState(editItem?.text     || '');
@@ -18,9 +14,15 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
   const [saving,   setSaving]   = useState(false);
   const [error,    setError]    = useState('');
 
+  const CATEGORIES = [
+    { value: 'morning', label: t('morningLabel') },
+    { value: 'evening', label: t('eveningLabel') },
+    { value: 'both',    label: t('bothLabel')    },
+  ];
+
   const handleSubmit = async e => {
     e.preventDefault();
-    if (!text.trim()) { setError('الرجاء إدخال نص الذكر'); return; }
+    if (!text.trim()) { setError(t('errorText')); return; }
     setSaving(true);
     try {
       if (isEdit) {
@@ -30,7 +32,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
       }
       onClose();
     } catch (err) {
-      setError('حدث خطأ أثناء الحفظ. حاول مرة أخرى.');
+      setError(t('errorSave'));
     } finally {
       setSaving(false);
     }
@@ -44,6 +46,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center
                  bg-black/50 backdrop-blur-sm animate-fade-in"
       onClick={handleBackdrop}
+      dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="w-full max-w-sm bg-white dark:bg-navy-800 rounded-t-3xl sm:rounded-3xl
                       shadow-2xl p-6 animate-slide-up">
@@ -51,12 +54,12 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-            {isEdit ? 'تعديل الذكر' : 'Add New Dhikr'}
+            {isEdit ? t('editDhikr') : t('addDhikrTitle')}
           </h2>
           <button
             id="modal-close-btn"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={t('close')}
             className="w-8 h-8 flex items-center justify-center rounded-full
                        bg-slate-100 dark:bg-navy-700 hover:bg-slate-200 dark:hover:bg-navy-600 transition"
           >
@@ -68,10 +71,11 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+
           {/* Arabic text */}
           <div>
             <label className="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              Arabic Text
+              {t('arabicText')}
             </label>
             <textarea
               id="dhikr-text-input"
@@ -90,7 +94,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
           {/* Count */}
           <div>
             <label className="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              Repeat Count
+              {t('repeatCount')}
             </label>
             <input
               id="dhikr-count-input"
@@ -109,7 +113,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
           {/* Category toggle */}
           <div>
             <label className="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              Time
+              {t('time')}
             </label>
             <div className="flex gap-2">
               {CATEGORIES.map(c => (
@@ -141,9 +145,9 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
             disabled={saving}
             className="btn-gold w-full flex items-center justify-center gap-2"
           >
-            {saving ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"/>
-            ) : isEdit ? 'حفظ التعديلات' : 'Add Dhikr'}
+            {saving
+              ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"/>
+              : isEdit ? t('saveChanges') : t('addDhikrBtn')}
           </button>
         </form>
       </div>
