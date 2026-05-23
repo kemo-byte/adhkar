@@ -54,7 +54,7 @@ const HomePage = () => {
               </svg>
             </button>
 
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-3 font-medium pr-4 rtl:pr-0 rtl:pl-4
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-3 font-medium pr-4 rtl:pr-5 rtl:pl-4
                           text-end rtl:text-start">
               {t('introBanner')}
             </p>
