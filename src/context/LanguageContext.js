@@ -20,8 +20,8 @@ const translations = {
 
     // Intro banner
     introBanner:      'الأذكار اليومية سُنَّة نبوية عظيمة تُحصِّن المسلم وتُقرِّبه من الله',
-    morningTime:      '🌅 أذكار الصباح: من الفجر حتى طلوع الشمس',
-    eveningTime:      '🌙 أذكار المساء: من غروب الشمس حتى صلاة العشاء',
+    morningTime:      ' أذكار الصباح: من الفجر حتى طلوع الشمس',
+    eveningTime:      ' أذكار المساء: من غروب الشمس حتى صلاة العشاء',
 
     // Reading
     previous:         'السابق',
@@ -117,8 +117,8 @@ const translations = {
 
     // Intro banner
     introBanner:      'Daily Adhkar is a great Sunnah that protects the Muslim and brings them closer to Allah',
-    morningTime:      '🌅 Morning Adhkar: From Fajr until Sunrise',
-    eveningTime:      '🌙 Evening Adhkar: From Sunset until Isha Prayer',
+    morningTime:      ' Morning Adhkar: From Fajr until Sunrise',
+    eveningTime:      ' Evening Adhkar: From Sunset until Isha Prayer',
 
     // Reading
     previous:         'Previous',
