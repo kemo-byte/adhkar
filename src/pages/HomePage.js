@@ -170,7 +170,7 @@ const HomePage = () => {
       </div>
 
       <div className='w-full max-w-sm mt-2 text-center'>
-        <a href="#">{t('made')} </a>
+        <span>{t('made')} </span>
       </div>
 
       {/* ── Add Modal ── */}
