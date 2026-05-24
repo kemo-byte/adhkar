@@ -170,7 +170,7 @@ const HomePage = () => {
       </div>
 
       <div className='w-full max-w-sm mt-2 text-center'>
-        <a href="https://kemobyte.netlify.app">Made With ❤️ By KemoByte</a>
+        <a href="#">Made With ❤️ </a>
       </div>
 
       {/* ── Add Modal ── */}
