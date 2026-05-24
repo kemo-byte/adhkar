@@ -13,7 +13,7 @@ const translations = {
     morningAdhkar:    'أذكار الصباح',
     morningDesc:      'من الفجر حتى طلوع الشمس',
     eveningAdhkar:    'أذكار المساء',
-    eveningDesc:      'من غروب الشمس حتى صلاة العشاء',
+    eveningDesc:      'من غروب الشمس حتى وقت صلاة العشاء',
     addDhikr:         'إضافة ذكر',
     manage:           'الإدارة',
     offline:          '📶 وضع بلا إنترنت — تُعرض البيانات المحفوظة',
