@@ -97,6 +97,10 @@ const translations = {
     errWeakPassword:     'كلمة المرور ضعيفة. يجب أن تكون 6 أحرف على الأقل.',
     errPasswordMatch:    'كلمتا المرور غير متطابقتين.',
     errDefault:          'حدث خطأ. حاول مرة أخرى.',
+
+
+
+    made:          'صنع بـ ❤️',
   },
 
   en: {
@@ -194,6 +198,7 @@ const translations = {
     errWeakPassword:     'Password is too weak. Minimum 6 characters.',
     errPasswordMatch:    'Passwords do not match.',
     errDefault:          'An error occurred. Please try again.',
+    made:          'Made With ❤️',
   },
 };
 
