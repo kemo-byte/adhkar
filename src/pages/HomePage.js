@@ -190,7 +190,7 @@ const HomePage = () => {
           🏆 {t('rankingsBtn')}
         </button>
 
-        {currentUser && (
+        {/* {currentUser && (
           <button
             id="add-dhikr-home-btn"
             onClick={() => setShowAdd(true)}
@@ -201,7 +201,7 @@ const HomePage = () => {
             </svg>
             {t('addDhikr')}
           </button>
-        )}
+        )} */}
         <button
           id="manage-btn"
           onClick={() => navigate(currentUser ? '/admin' : '/login')}
