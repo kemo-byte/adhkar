@@ -1,14 +1,17 @@
 // src/pages/AdhkarReadingPage.js
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAdhkar } from '../context/AdhkarContext';
-import { useLang }   from '../context/LanguageContext';
+import { useAdhkar }      from '../context/AdhkarContext';
+import { useLang }        from '../context/LanguageContext';
+import { useCompletion }  from '../context/CompletionContext';
+import CompletionModal   from '../components/CompletionModal';
 
 const AdhkarReadingPage = () => {
   const { category } = useParams();          // 'morning' | 'evening'
   const navigate     = useNavigate();
   const { getByCategory, loading } = useAdhkar();
   const { t, isRTL } = useLang();
+  const { recordCompletion, isCompletedToday, showCompletion } = useCompletion();
 
   const adhkar    = getByCategory(category);
   const total     = adhkar.length;
@@ -16,6 +19,7 @@ const AdhkarReadingPage = () => {
   const [index,   setIndex]   = useState(0);
   const [counter, setCounter] = useState(0);
   const [animDir, setAnimDir] = useState('');
+  const [allDone, setAllDone] = useState(false);
 
   const touchStartX = useRef(null);
   const cardRef     = useRef(null);
@@ -24,6 +28,9 @@ const AdhkarReadingPage = () => {
 
   // Reset counter when dhikr changes
   useEffect(() => { setCounter(0); }, [index]);
+
+  // Check if already completed today
+  const alreadyCompleted = isCompletedToday(category);
 
   // ── Navigation ────────────────────────────────────────────
   const goNext = useCallback(() => {
@@ -57,6 +64,25 @@ const AdhkarReadingPage = () => {
       setCounter(c => c + 1);
     }
   };
+
+  // ── Finish / Complete ─────────────────────────────────────
+  const handleFinish = () => {
+    recordCompletion(category);
+  };
+
+  // ── Auto-detect completion of last dhikr ──────────────────
+  useEffect(() => {
+    if (
+      total > 0 &&
+      index === total - 1 &&
+      current &&
+      counter >= current.count &&
+      !allDone &&
+      !alreadyCompleted
+    ) {
+      setAllDone(true);
+    }
+  }, [index, counter, total, current, allDone, alreadyCompleted]);
 
   const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
 
@@ -120,7 +146,11 @@ const AdhkarReadingPage = () => {
           {index + 1} / {total}
         </span>
 
-        <div className="w-10"/> {/* spacer */}
+        {/* ── Already completed badge ── */}
+        {alreadyCompleted && (
+          <span className="text-gold-500 text-sm font-semibold">✓</span>
+        )}
+        {!alreadyCompleted && <div className="w-10"/>}
       </div>
 
       {/* ── Progress bar ── */}
@@ -136,6 +166,11 @@ const AdhkarReadingPage = () => {
           {label.label}
         </p>
         <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{label.desc}</p>
+        {alreadyCompleted && (
+          <p className="text-xs text-green-500 dark:text-green-400 font-semibold mt-1">
+            {t('completed')} — {t('viewRankings')}
+          </p>
+        )}
       </div>
 
       {/* ── Dhikr card ── */}
@@ -195,13 +230,24 @@ const AdhkarReadingPage = () => {
           {t('previous')}
         </button>
 
-        {/* Swipe hint */}
-        <div className="flex flex-col items-center text-slate-400 dark:text-navy-500 text-xs swipe-hint">
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-          </svg>
-          {t('swipe')}
-        </div>
+        {/* ── Finish button (when all dhikr counted on last card) ── */}
+        {allDone && !alreadyCompleted ? (
+          <button
+            id="finish-btn"
+            onClick={handleFinish}
+            className="btn-gold flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold text-sm animate-pulse-gold"
+          >
+            {t('finishBtn')} 🎉
+          </button>
+        ) : (
+          /* Swipe hint */
+          <div className="flex flex-col items-center text-slate-400 dark:text-navy-500 text-xs swipe-hint">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+            </svg>
+            {t('swipe')}
+          </div>
+        )}
 
         <button
           id="next-btn"
@@ -221,6 +267,9 @@ const AdhkarReadingPage = () => {
           </svg>
         </button>
       </div>
+
+      {/* ── Completion celebration modal ── */}
+      {showCompletion && <CompletionModal />}
     </div>
   );
 };

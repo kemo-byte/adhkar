@@ -4,17 +4,24 @@ import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import LanguageToggle from '../components/LanguageToggle';
 import AddDhikrModal from '../components/AddDhikrModal';
-import { useAdhkar } from '../context/AdhkarContext';
-import { useAuth }   from '../context/AuthContext';
-import { useLang }   from '../context/LanguageContext';
+import { useAdhkar }      from '../context/AdhkarContext';
+import { useAuth }        from '../context/AuthContext';
+import { useLang }        from '../context/LanguageContext';
+import { useCompletion }  from '../context/CompletionContext';
 
 const HomePage = () => {
   const navigate = useNavigate();
   const { offline } = useAdhkar();
   const { currentUser } = useAuth();
   const { t, isRTL }   = useLang();
+  const { isCompletedToday, getTotalCompletions, getStreak } = useCompletion();
   const [showAdd,      setShowAdd] = useState(false);
   const [showIntro,    setShowIntro] = useState(true);
+
+  const morningDone = isCompletedToday('morning');
+  const eveningDone = isCompletedToday('evening');
+  const totalCompletions = getTotalCompletions();
+  const streak = getStreak();
 
   return (
     <div
@@ -90,6 +97,27 @@ const HomePage = () => {
         <p className="text-slate-500 dark:text-slate-400 text-base text-center">{t('homeSubtitle')}</p>
       </div>
 
+      {/* ── Stats mini-bar (if any completions) ── */}
+      {totalCompletions > 0 && (
+        <div className="w-full max-w-sm mb-4">
+          <div className="flex items-center justify-between px-4 py-2 rounded-xl
+                          bg-gold-50 dark:bg-gold-900/20 border border-gold-200 dark:border-gold-700">
+            <div className="flex items-center gap-2 text-sm font-semibold text-gold-700 dark:text-gold-300">
+              <span>🔥</span>
+              <span>{streak} {t('streak')}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-sm ${morningDone ? 'text-amber-500' : 'text-slate-400 dark:text-slate-500'}`}>
+                🌅 {morningDone ? '✓' : '—'}
+              </span>
+              <span className={`text-sm ${eveningDone ? 'text-blue-500' : 'text-slate-400 dark:text-slate-500'}`}>
+                🌙 {eveningDone ? '✓' : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Cards ── */}
       <div className="w-full max-w-sm space-y-4 mb-8">
 
@@ -97,9 +125,10 @@ const HomePage = () => {
         <button
           id="morning-adhkar-btn"
           onClick={() => navigate('/adhkar/morning')}
-          className="w-full glass-card rounded-3xl p-5 flex items-center gap-4
-                     hover:border-gold-400 dark:hover:border-gold-500 border-2 border-transparent
-                     transition-all duration-200 hover:shadow-xl group active:scale-95"
+          className={`w-full glass-card rounded-3xl p-5 flex items-center gap-4
+                     hover:border-gold-400 dark:hover:border-gold-500 border-2
+                     transition-all duration-200 hover:shadow-xl group active:scale-95
+                     ${morningDone ? 'border-green-400 dark:border-green-500' : 'border-transparent'}`}
         >
           <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-amber-500" fill="currentColor" viewBox="0 0 24 24">
@@ -110,6 +139,9 @@ const HomePage = () => {
           <div className="flex-1 text-end rtl:text-start">
             <p className="font-bold text-lg text-slate-800 dark:text-slate-100">{t('morningAdhkar')}</p>
             <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{t('morningDesc')}</p>
+            {morningDone && (
+              <p className="text-xs text-green-500 dark:text-green-400 font-semibold mt-1">{t('completed')}</p>
+            )}
           </div>
           <svg xmlns="http://www.w3.org/2000/svg"
             className="w-5 h-5 text-slate-400 group-hover:text-gold-500 transition-colors rtl:rotate-180"
@@ -122,9 +154,10 @@ const HomePage = () => {
         <button
           id="evening-adhkar-btn"
           onClick={() => navigate('/adhkar/evening')}
-          className="w-full glass-card rounded-3xl p-5 flex items-center gap-4
-                     hover:border-gold-400 dark:hover:border-gold-500 border-2 border-transparent
-                     transition-all duration-200 hover:shadow-xl group active:scale-95"
+          className={`w-full glass-card rounded-3xl p-5 flex items-center gap-4
+                     hover:border-gold-400 dark:hover:border-gold-500 border-2
+                     transition-all duration-200 hover:shadow-xl group active:scale-95
+                     ${eveningDone ? 'border-green-400 dark:border-green-500' : 'border-transparent'}`}
         >
           <div className="w-14 h-14 rounded-2xl bg-navy-100 dark:bg-navy-700 flex items-center justify-center shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-navy-500 dark:text-blue-300" fill="currentColor" viewBox="0 0 24 24">
@@ -134,6 +167,9 @@ const HomePage = () => {
           <div className="flex-1 text-end rtl:text-start">
             <p className="font-bold text-lg text-slate-800 dark:text-slate-100">{t('eveningAdhkar')}</p>
             <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{t('eveningDesc')}</p>
+            {eveningDone && (
+              <p className="text-xs text-green-500 dark:text-green-400 font-semibold mt-1">{t('completed')}</p>
+            )}
           </div>
           <svg xmlns="http://www.w3.org/2000/svg"
             className="w-5 h-5 text-slate-400 group-hover:text-gold-500 transition-colors rtl:rotate-180"
@@ -145,6 +181,15 @@ const HomePage = () => {
 
       {/* ── Action buttons ── */}
       <div className="w-full max-w-sm flex gap-3">
+        {/* ── Rankings button ── */}
+        <button
+          id="rankings-btn"
+          onClick={() => navigate('/rankings')}
+          className="btn-outline flex-1 flex items-center justify-center gap-2"
+        >
+          🏆 {t('rankingsBtn')}
+        </button>
+
         {currentUser && (
           <button
             id="add-dhikr-home-btn"
