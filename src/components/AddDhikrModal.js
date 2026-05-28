@@ -9,6 +9,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
   const isEdit = !!editItem;
 
   const [text,     setText]     = useState(editItem?.text     || '');
+  const [textEn,   setTextEn]   = useState(editItem?.textEn   || '');
   const [count,    setCount]    = useState(editItem?.count    || 1);
   const [category, setCategory] = useState(editItem?.category || 'morning');
   const [saving,   setSaving]   = useState(false);
@@ -25,10 +26,19 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
     if (!text.trim()) { setError(t('errorText')); return; }
     setSaving(true);
     try {
+      const data = {
+        text: text.trim(),
+        textEn: textEn.trim() || '',
+        count: Number(count),
+        category,
+      };
+      // Don't store empty textEn in Firestore
+      if (!data.textEn) delete data.textEn;
+
       if (isEdit) {
-        await updateDhikr(editItem.id, { text: text.trim(), count: Number(count), category });
+        await updateDhikr(editItem.id, data);
       } else {
-        await addDhikr({ text: text.trim(), count: Number(count), category });
+        await addDhikr(data);
       }
       onClose();
     } catch (err) {
@@ -75,7 +85,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
           {/* Arabic text */}
           <div>
             <label className="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
-              {t('arabicText')}
+              {t('arabicText')} <span className="text-red-400">*</span>
             </label>
             <textarea
               id="dhikr-text-input"
@@ -87,6 +97,25 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
               className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-navy-600
                          bg-slate-50 dark:bg-navy-900 text-slate-800 dark:text-slate-100
                          arabic-text text-lg resize-none
+                         focus:outline-none focus:ring-2 focus:ring-gold-400 transition"
+            />
+          </div>
+
+          {/* English text (optional) */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-600 dark:text-slate-300 mb-2">
+              {t('englishText')} <span className="text-xs text-slate-400 dark:text-slate-500 font-normal">{t('optionalLabel')}</span>
+            </label>
+            <textarea
+              id="dhikr-texten-input"
+              rows={3}
+              value={textEn}
+              onChange={e => setTextEn(e.target.value)}
+              placeholder="Enter English translation..."
+              dir="ltr"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-navy-600
+                         bg-slate-50 dark:bg-navy-900 text-slate-800 dark:text-slate-100
+                         text-base resize-none
                          focus:outline-none focus:ring-2 focus:ring-gold-400 transition"
             />
           </div>

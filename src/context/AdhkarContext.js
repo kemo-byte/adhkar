@@ -70,12 +70,12 @@ export const AdhkarProvider = ({ children }) => {
   useEffect(() => { fetchAdhkar(); }, []);
 
   // ── Add ──────────────────────────────────────────────────────
-  const addDhikr = async ({ text, count, category }) => {
+  const addDhikr = async ({ text, textEn, count, category }) => {
     const maxOrder = state.adhkar.reduce((m, d) => Math.max(m, d.order || 0), 0);
-    const newDoc   = await addDoc(collection(db, 'adhkar'), {
-      text, count: Number(count), category, order: maxOrder + 1,
-    });
-    const newItem = { id: newDoc.id, text, count: Number(count), category, order: maxOrder + 1 };
+    const docData  = { text, count: Number(count), category, order: maxOrder + 1 };
+    if (textEn && textEn.trim()) docData.textEn = textEn.trim();
+    const newDoc   = await addDoc(collection(db, 'adhkar'), docData);
+    const newItem  = { id: newDoc.id, ...docData };
     dispatch({ type: 'ADD_DHIKR', payload: newItem });
     saveToCache([...state.adhkar, newItem]);
   };

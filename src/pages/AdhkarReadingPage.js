@@ -10,7 +10,7 @@ const AdhkarReadingPage = () => {
   const { category } = useParams();          // 'morning' | 'evening'
   const navigate     = useNavigate();
   const { getByCategory, loading } = useAdhkar();
-  const { t, isRTL } = useLang();
+  const { t, isRTL, lang } = useLang();
   const { recordCompletion, isCompletedToday, showCompletion } = useCompletion();
 
   const adhkar    = getByCategory(category);
@@ -185,9 +185,18 @@ const AdhkarReadingPage = () => {
           }}
           className="w-full max-w-sm text-center"
         >
-          <p className="arabic-text text-3xl leading-loose text-slate-800 dark:text-slate-100 mb-8">
+          {/* ── Arabic text (always shown) ── */}
+          <p className="arabic-text text-3xl leading-loose text-slate-800 dark:text-slate-100 mb-4">
             {current?.text}
           </p>
+
+          {/* ── English translation (shown when lang=en and textEn exists) ── */}
+          {lang === 'en' && current?.textEn && (
+            <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-300 mb-4 text-center"
+               dir="ltr">
+              {current.textEn}
+            </p>
+          )}
 
           {/* Counter badge — tap to count */}
           <button

@@ -30,7 +30,7 @@ const AdminPage = () => {
 
   const filtered = adhkar
     .filter(d => filter === 'all' || d.category === filter)
-    .filter(d => !searchQuery || d.text?.includes(searchQuery));
+    .filter(d => !searchQuery || d.text?.includes(searchQuery) || d.textEn?.toLowerCase().includes(searchQuery.toLowerCase()));
 
   const handleDelete = async id => {
     await deleteDhikr(id);
@@ -174,9 +174,16 @@ const AdminPage = () => {
                 className="glass-card rounded-2xl p-4 flex flex-col gap-3 animate-fade-in"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <p className="arabic-text text-base text-slate-800 dark:text-slate-100 leading-loose flex-1 text-end">
-                    {dhikr.text}
-                  </p>
+                  <div className="flex-1">
+                    <p className="arabic-text text-base text-slate-800 dark:text-slate-100 leading-loose text-end">
+                      {dhikr.text}
+                    </p>
+                    {dhikr.textEn && (
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 text-start" dir="ltr">
+                        🇬🇧 {dhikr.textEn}
+                      </p>
+                    )}
+                  </div>
                   <button
                     id={`delete-${dhikr.id}-btn`}
                     onClick={() => setDeleteId(dhikr.id)}
