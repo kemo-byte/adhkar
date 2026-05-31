@@ -23,6 +23,7 @@ const AdhkarReadingPage = () => {
 
   const touchStartX = useRef(null);
   const cardRef     = useRef(null);
+  const clickAudio  = useRef(new Audio('/click/clear.wav'));
 
   const current = adhkar[index];
 
@@ -61,6 +62,8 @@ const AdhkarReadingPage = () => {
   // ── Counter tap ───────────────────────────────────────────
   const handleCounterTap = () => {
     if (current && counter < current.count) {
+      clickAudio.current.currentTime = 0;
+      clickAudio.current.play();
       setCounter(c => c + 1);
     }
   };
