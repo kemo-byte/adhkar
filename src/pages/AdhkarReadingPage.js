@@ -189,7 +189,7 @@ const AdhkarReadingPage = () => {
           className="w-full max-w-sm text-center"
         >
           {/* ── Arabic text (always shown) ── */}
-          <p className="arabic-text text-3xl leading-loose text-slate-800 dark:text-slate-100 mb-4">
+          <p className="arabic-text text-2xl leading-loose text-slate-800 dark:text-slate-100 mb-4">
             {current?.text}
           </p>
 
