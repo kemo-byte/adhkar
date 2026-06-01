@@ -16,7 +16,7 @@ const GoogleIcon = () => (
 );
 
 const RegisterPage = () => {
-  const { register, loginGoogle } = useAuth();
+  const { register, loginGoogle, isOnline } = useAuth();
   const { t, isRTL }              = useLang();
   const navigate                  = useNavigate();
 
@@ -69,6 +69,18 @@ const RegisterPage = () => {
       className="min-h-screen flex flex-col items-center justify-center px-6
                  bg-gradient-to-b from-slate-100 to-blue-50 dark:from-navy-900 dark:to-navy-800 animate-fade-in"
     >
+      {/* Offline warning */}
+      {!isOnline && (
+        <div className="w-full max-w-sm mb-4 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-900/30
+                        border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300
+                        text-sm font-medium flex items-center gap-2 animate-fade-in">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636a9 9 0 010 12.728m-2.829-2.829a5 5 0 000-7.07m-4.243 4.243L3 3"/>
+          </svg>
+          {t('offlineAuth')}
+        </div>
+      )}
+
       {/* Top controls */}
       <div className="absolute top-5 left-5 flex gap-2">
         <LanguageToggle />
@@ -92,7 +104,7 @@ const RegisterPage = () => {
         <button
           id="google-register-btn"
           onClick={handleGoogle}
-          disabled={googleLoad}
+          disabled={googleLoad || !isOnline}
           className="w-full flex items-center justify-center gap-3 py-3 rounded-2xl border-2
                      border-slate-200 dark:border-navy-600 bg-white dark:bg-navy-800
                      text-slate-700 dark:text-slate-200 font-semibold text-sm
@@ -195,7 +207,7 @@ const RegisterPage = () => {
           <button
             id="register-submit-btn"
             type="submit"
-            disabled={loading}
+            disabled={loading || !isOnline}
             className="btn-gold w-full flex items-center justify-center gap-2 mt-1"
           >
             {loading

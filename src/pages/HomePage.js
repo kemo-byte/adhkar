@@ -11,7 +11,7 @@ import { useCompletion }  from '../context/CompletionContext';
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const { offline } = useAdhkar();
+  const { offline, pendingOps } = useAdhkar();
   const { currentUser } = useAuth();
   const { t, isRTL }   = useLang();
   const { isCompletedToday, getTotalCompletions, getStreak } = useCompletion();
@@ -42,6 +42,15 @@ const HomePage = () => {
                         border border-amber-300 dark:border-amber-700 rounded-xl
                         text-amber-800 dark:text-amber-200 text-sm text-center">
           {t('offline')}
+        </div>
+      )}
+
+      {/* ── Sync status banner ── */}
+      {!offline && pendingOps > 0 && (
+        <div className="w-full max-w-sm mb-3 px-4 py-2 bg-blue-100 dark:bg-blue-900/40
+                        border border-blue-300 dark:border-blue-700 rounded-xl
+                        text-blue-800 dark:text-blue-200 text-sm text-center">
+          {t('syncPending', { count: pendingOps })}
         </div>
       )}
 
@@ -215,18 +224,6 @@ const HomePage = () => {
           🏆 {t('rankingsBtn')}
         </button>
 
-        {/* {currentUser && (
-          <button
-            id="add-dhikr-home-btn"
-            onClick={() => setShowAdd(true)}
-            className="btn-gold flex-1 flex items-center justify-center gap-2"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4"/>
-            </svg>
-            {t('addDhikr')}
-          </button>
-        )} */}
         <button
           id="manage-btn"
           onClick={() => navigate(currentUser ? '/admin' : '/login')}

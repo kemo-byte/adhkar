@@ -19,6 +19,10 @@ const translations = {
     addDhikr:         'إضافة ذكر',
     manage:           'الإدارة',
     offline:          '📶 وضع بلا إنترنت — تُعرض البيانات المحفوظة',
+    syncing:          '🔄 جارٍ المزامنة مع السيرفر…',
+    syncPending:      '⏳ {count} عمليات في انتظار المزامنة',
+    syncComplete:     '✅ تمت المزامنة بنجاح',
+    offlineAuth:      '⚠️ تسجيل الدخول يتطلب اتصال بالإنترنت',
 
     // Intro banner
     introBanner:      'الأذكار اليومية سُنَّة نبوية عظيمة تُحصِّن المسلم وتُقرِّبه من الله',
@@ -104,6 +108,7 @@ const translations = {
     errWeakPassword:     'كلمة المرور ضعيفة. يجب أن تكون 6 أحرف على الأقل.',
     errPasswordMatch:    'كلمتا المرور غير متطابقتين.',
     errDefault:          'حدث خطأ. حاول مرة أخرى.',
+    errOffline:          'لا يوجد اتصال بالإنترنت. تسجيل الدخول يتطلب اتصال.',
 
 
 
@@ -169,6 +174,10 @@ const translations = {
     addDhikr:         'Add Dhikr',
     manage:           'Manage',
     offline:          '📶 Offline mode — showing cached data',
+    syncing:          '🔄 Syncing with server…',
+    syncPending:      '⏳ {count} operations pending sync',
+    syncComplete:     '✅ Sync completed successfully',
+    offlineAuth:      '⚠️ Login requires an internet connection',
 
     // Intro banner
     introBanner:      'Daily Adhkar is a great Sunnah that protects the Muslim and brings them closer to Allah',
@@ -254,6 +263,7 @@ const translations = {
     errWeakPassword:     'Password is too weak. Minimum 6 characters.',
     errPasswordMatch:    'Passwords do not match.',
     errDefault:          'An error occurred. Please try again.',
+    errOffline:          'No internet connection. Login requires connectivity.',
 
     // Gamification / Completion
     congratsMorning1:  'MashaAllah! You completed Morning Adhkar 🌅',
@@ -312,7 +322,16 @@ export const LanguageProvider = ({ children }) => {
     localStorage.setItem('lang', next);
   };
 
-  const t = (key) => translations[lang]?.[key] ?? translations['ar'][key] ?? key;
+  const t = (key, replacements) => {
+    let str = translations[lang]?.[key] ?? translations['ar'][key] ?? key;
+    // Support simple {count} style replacements
+    if (replacements) {
+      Object.entries(replacements).forEach(([k, v]) => {
+        str = str.replace(`{${k}}`, v);
+      });
+    }
+    return str;
+  };
   const isRTL = lang === 'ar';
 
   return (

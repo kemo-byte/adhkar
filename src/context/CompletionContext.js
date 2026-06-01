@@ -1,15 +1,25 @@
 // src/context/CompletionContext.js
-import React, { createContext, useContext, useReducer, useCallback } from 'react';
+// ─────────────────────────────────────────────────────────────
+// Offline-first Completion context.
+// • Completions are recorded locally immediately.
+// • If online, also written to Firestore right away.
+// • If offline, queued in syncQueue and flushed when online.
+// • Rankings cached locally and refreshed when online.
+// ─────────────────────────────────────────────────────────────
+import React, { createContext, useContext, useReducer, useCallback, useEffect } from 'react';
 import {
   collection, getDocs, addDoc, query, orderBy, limit,
   where, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { enqueue, getQueueLength, startAutoSync, stopAutoSync } from '../utils/syncQueue';
 
 // ─── Local storage helpers ────────────────────────────────────────
 const LS_USER_ID   = 'adhkar-user-id';
 const LS_USER_NAME = 'adhkar-user-name';
 const LS_HISTORY   = 'adhkar-completion-history';
+const LS_RANKINGS  = 'adhkar-rankings-cache';
+const LS_TODAY     = 'adhkar-today-rankings-cache';
 
 const getOrCreateUserId = () => {
   let id = localStorage.getItem(LS_USER_ID);
@@ -43,17 +53,37 @@ const loadHistory = () => {
 
 const saveHistory = (h) => localStorage.setItem(LS_HISTORY, JSON.stringify(h));
 
+const loadRankingsCache = () => {
+  try {
+    const raw = localStorage.getItem(LS_RANKINGS);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+};
+
+const saveRankingsCache = (data) => localStorage.setItem(LS_RANKINGS, JSON.stringify(data));
+
+const loadTodayCache = () => {
+  try {
+    const raw = localStorage.getItem(LS_TODAY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+};
+
+const saveTodayCache = (data) => localStorage.setItem(LS_TODAY, JSON.stringify(data));
+
 // ─── Reducer ──────────────────────────────────────────────────────
 const initialState = {
   userId:         getOrCreateUserId(),
   userName:       getUserName(),
   deviceLabel:    getDeviceLabel(),
   completions:    loadHistory(),   // { "2025-05-28_morning": true, ... }
-  rankings:       [],              // top peers from Firestore
-  todayRankings:  [],              // today's completions
-  showCompletion: false,           // celebration modal visible?
-  completedCategory: null,         // 'morning' | 'evening'
+  rankings:       loadRankingsCache(),
+  todayRankings:  loadTodayCache(),
+  showCompletion: false,
+  completedCategory: null,
   loadingRankings: false,
+  offline:        !navigator.onLine,
+  pendingOps:     0,
 };
 
 function reducer(state, action) {
@@ -77,13 +107,24 @@ function reducer(state, action) {
       return { ...state, showCompletion: false, completedCategory: null };
 
     case 'SET_RANKINGS':
+      saveRankingsCache(action.payload);
       return { ...state, rankings: action.payload, loadingRankings: false };
 
     case 'SET_TODAY_RANKINGS':
+      saveTodayCache(action.payload);
       return { ...state, todayRankings: action.payload, loadingRankings: false };
 
     case 'SET_LOADING_RANKINGS':
       return { ...state, loadingRankings: true };
+
+    case 'SET_OFFLINE':
+      return { ...state, offline: true };
+
+    case 'SET_ONLINE':
+      return { ...state, offline: false };
+
+    case 'SET_PENDING':
+      return { ...state, pendingOps: action.payload };
 
     default: return state;
   }
@@ -94,6 +135,50 @@ const CompletionContext = createContext();
 
 export const CompletionProvider = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
+
+  // ── Track online/offline status ────────────────────────────────
+  useEffect(() => {
+    const goOnline  = () => dispatch({ type: 'SET_ONLINE' });
+    const goOffline = () => dispatch({ type: 'SET_OFFLINE' });
+
+    window.addEventListener('online',  goOnline);
+    window.addEventListener('offline', goOffline);
+
+    return () => {
+      window.removeEventListener('online',  goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  // ── Update pending ops count ───────────────────────────────────
+  useEffect(() => {
+    const updatePending = () => dispatch({ type: 'SET_PENDING', payload: getQueueLength() });
+    updatePending();
+    const interval = setInterval(updatePending, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // ── Auto-sync: flush completion queue when online ──────────────
+  useEffect(() => {
+    const handlers = {
+      addCompletion: async ({ userId, userName, category, date, deviceLabel }) => {
+        await addDoc(collection(db, 'completions'), {
+          userId,
+          userName: userName || deviceLabel,
+          category,
+          date,
+          timestamp:   serverTimestamp(),
+          deviceLabel,
+        });
+      },
+      addDoc: async () => {},       // handled by AdhkarContext
+      deleteDoc: async () => {},     // handled by AdhkarContext
+      updateDoc: async () => {},     // handled by AdhkarContext
+    };
+
+    startAutoSync(handlers);
+    return () => stopAutoSync();
+  }, []);
 
   // ── Set user name ───────────────────────────────────────────────
   const updateUserName = useCallback((name) => {
@@ -113,21 +198,46 @@ export const CompletionProvider = ({ children }) => {
     // Don't record if already completed today
     if (state.completions[dateKey]) return;
 
+    // Record locally immediately
     dispatch({ type: 'RECORD_COMPLETION', payload: { category, dateKey } });
 
-    // Save to Firestore
-    try {
-      await addDoc(collection(db, 'completions'), {
-        userId:      state.userId,
-        userName:    state.userName || state.deviceLabel,
-        category,
-        date:        dateStr,
-        timestamp:   serverTimestamp(),
-        deviceLabel: state.deviceLabel,
+    // Try to save to Firestore
+    if (navigator.onLine) {
+      try {
+        await addDoc(collection(db, 'completions'), {
+          userId:      state.userId,
+          userName:    state.userName || state.deviceLabel,
+          category,
+          date:        dateStr,
+          timestamp:   serverTimestamp(),
+          deviceLabel: state.deviceLabel,
+        });
+      } catch (err) {
+        // Firestore write failed — queue for later sync
+        console.warn('[Completion] Firestore write failed, queuing:', err.message);
+        enqueue({
+          type: 'addCompletion',
+          payload: {
+            userId:      state.userId,
+            userName:    state.userName || state.deviceLabel,
+            category,
+            date:        dateStr,
+            deviceLabel: state.deviceLabel,
+          },
+        });
+      }
+    } else {
+      // Offline — queue for sync
+      enqueue({
+        type: 'addCompletion',
+        payload: {
+          userId:      state.userId,
+          userName:    state.userName || state.deviceLabel,
+          category,
+          date:        dateStr,
+          deviceLabel: state.deviceLabel,
+        },
       });
-    } catch (err) {
-      // Offline — still recorded locally, sync later
-      console.warn('Firestore write failed (offline?):', err.message);
     }
   }, [state.userId, state.userName, state.deviceLabel, state.completions]);
 
@@ -136,11 +246,18 @@ export const CompletionProvider = ({ children }) => {
     dispatch({ type: 'CLOSE_COMPLETION' });
   }, []);
 
-  // ── Fetch all-time rankings ─────────────────────────────────────
+  // ── Fetch all-time rankings (with offline fallback) ────────────
   const fetchRankings = useCallback(async () => {
     dispatch({ type: 'SET_LOADING_RANKINGS' });
+
+    if (!navigator.onLine) {
+      // Offline — use cached rankings
+      const cached = loadRankingsCache();
+      dispatch({ type: 'SET_RANKINGS', payload: cached });
+      return;
+    }
+
     try {
-      // Get all completions, count per user
       const snap = await getDocs(collection(db, 'completions'));
       const counts = {};
       snap.docs.forEach(d => {
@@ -157,7 +274,6 @@ export const CompletionProvider = ({ children }) => {
             lastDate:    data.date,
           };
         }
-        // Only count morning/evening completions for rankings
         if (data.category === 'morning' || data.category === 'evening') {
           const countKey = data.category === 'morning' ? 'morningCount' : 'eveningCount';
           counts[key][countKey]++;
@@ -169,14 +285,23 @@ export const CompletionProvider = ({ children }) => {
       const ranked = Object.values(counts).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
       dispatch({ type: 'SET_RANKINGS', payload: ranked });
     } catch (err) {
-      console.warn('Failed to fetch rankings:', err.message);
-      dispatch({ type: 'SET_RANKINGS', payload: [] });
+      console.warn('[Completion] Failed to fetch rankings:', err.message);
+      // Use cached data as fallback
+      const cached = loadRankingsCache();
+      dispatch({ type: 'SET_RANKINGS', payload: cached });
     }
   }, []);
 
-  // ── Fetch today's rankings ──────────────────────────────────────
+  // ── Fetch today's rankings (with offline fallback) ──────────────
   const fetchTodayRankings = useCallback(async () => {
     dispatch({ type: 'SET_LOADING_RANKINGS' });
+
+    if (!navigator.onLine) {
+      const cached = loadTodayCache();
+      dispatch({ type: 'SET_TODAY_RANKINGS', payload: cached });
+      return;
+    }
+
     try {
       const today = new Date().toISOString().split('T')[0];
       const q = query(
@@ -191,8 +316,9 @@ export const CompletionProvider = ({ children }) => {
         .filter(d => d.category !== 'other');
       dispatch({ type: 'SET_TODAY_RANKINGS', payload: items });
     } catch (err) {
-      console.warn('Failed to fetch today rankings:', err.message);
-      dispatch({ type: 'SET_TODAY_RANKINGS', payload: [] });
+      console.warn('[Completion] Failed to fetch today rankings:', err.message);
+      const cached = loadTodayCache();
+      dispatch({ type: 'SET_TODAY_RANKINGS', payload: cached });
     }
   }, []);
 

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCompletion } from '../context/CompletionContext';
+import { useAdhkar }    from '../context/AdhkarContext';
 import { useLang }   from '../context/LanguageContext';
 import ThemeToggle   from '../components/ThemeToggle';
 import LanguageToggle from '../components/LanguageToggle';
@@ -12,8 +13,9 @@ const RankingPage = () => {
   const {
     rankings, todayRankings, fetchRankings, fetchTodayRankings,
     loadingRankings, userId, userName, deviceLabel,
-    getStreak, getTotalCompletions, isCompletedToday,
+    getStreak, getTotalCompletions, isCompletedToday, offline, pendingOps,
   } = useCompletion();
+  const { offline: adhkarOffline, pendingOps: adhkarPending } = useAdhkar();
   const { t, isRTL } = useLang();
   const [tab, setTab] = useState('today'); // 'today' | 'alltime'
   const [showNameModal, setShowNameModal] = useState(false);
@@ -46,6 +48,28 @@ const RankingPage = () => {
       className="min-h-screen bg-gradient-to-b from-slate-100 to-blue-50 dark:from-navy-900 dark:to-navy-800
                  flex flex-col items-center px-6 py-8 animate-fade-in"
     >
+      {/* ── Offline / Sync banner ── */}
+      {(offline || adhkarOffline) && (
+        <div className="w-full max-w-sm mb-3 px-4 py-2 rounded-2xl bg-amber-50 dark:bg-amber-900/30
+                        border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300
+                        text-sm font-medium flex items-center gap-2 animate-fade-in">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636a9 9 0 010 12.728m-2.829-2.829a5 5 0 000-7.07m-4.243 4.243L3 3"/>
+          </svg>
+          {t('offline')}
+        </div>
+      )}
+      {!(offline || adhkarOffline) && (pendingOps > 0 || adhkarPending > 0) && (
+        <div className="w-full max-w-sm mb-3 px-4 py-2 rounded-2xl bg-blue-50 dark:bg-blue-900/30
+                        border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300
+                        text-sm font-medium flex items-center gap-2 animate-fade-in">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 shrink-0 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H3m1 0a8 8 0 0115 0m-1 0h.542a8 8 0 01-15 0m15 0V4"/>
+          </svg>
+          {t('syncPending', { count: pendingOps + adhkarPending })}
+        </div>
+      )}
+
       {/* ── Header ── */}
       <div className="w-full max-w-sm flex justify-between items-center mb-4">
         <LanguageToggle />
