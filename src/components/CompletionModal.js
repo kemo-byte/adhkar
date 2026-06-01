@@ -19,8 +19,10 @@ const CompletionModal = () => {
   if (!completedCategory) return null;
 
   const isMorning = completedCategory === 'morning';
-  const emoji = isMorning ? '🌅' : '🌙';
-  const categoryLabel = isMorning ? t('morningAdhkar') : t('eveningAdhkar');
+  const isEvening = completedCategory === 'evening';
+  const isOther   = completedCategory === 'other';
+  const emoji = isMorning ? '🌅' : isEvening ? '🌙' : '📿';
+  const categoryLabel = isMorning ? t('morningAdhkar') : isEvening ? t('eveningAdhkar') : t('otherAdhkar');
 
   // Congratulatory messages
   const congratsMessages = isMorning
@@ -29,10 +31,16 @@ const CompletionModal = () => {
       t('congratsMorning2'),
       t('congratsMorning3'),
     ]
-    : [
+    : isEvening
+    ? [
       t('congratsEvening1'),
       t('congratsEvening2'),
       t('congratsEvening3'),
+    ]
+    : [
+      t('congratsOther1'),
+      t('congratsOther2'),
+      t('congratsOther3'),
     ];
 
   const randomMsg = congratsMessages[Math.floor(Math.random() * congratsMessages.length)];
@@ -140,7 +148,7 @@ const CompletionModal = () => {
                         {r.userId === userId && <span className="text-xs text-gold-500">({t('you')})</span>}
                       </div>
                       <span className="text-xs text-slate-400 dark:text-slate-500">
-                        {r.category === 'morning' ? '🌅' : '🌙'}
+                        {r.category === 'morning' ? '🌅' : r.category === 'evening' ? '🌙' : '📿'}
                       </span>
                     </div>
                   ))}

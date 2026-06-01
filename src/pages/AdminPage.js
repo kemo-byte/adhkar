@@ -12,9 +12,10 @@ const CATEGORY_TAG_STYLES = {
   morning: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   evening: 'bg-blue-100  text-blue-700  dark:bg-blue-900/40  dark:text-blue-300',
   both:    'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  other:   'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
 };
 
-const FILTER_OPTIONS = ['all', 'morning', 'evening', 'both'];
+const FILTER_OPTIONS = ['all', 'morning', 'evening', 'both', 'other'];
 
 const AdminPage = () => {
   const navigate                         = useNavigate();
@@ -46,6 +47,7 @@ const AdminPage = () => {
     if (cat === 'morning') return t('filterMorning');
     if (cat === 'evening') return t('filterEvening');
     if (cat === 'both')    return t('filterBoth');
+    if (cat === 'other')   return t('filterOther');
     return cat;
   };
 
@@ -136,17 +138,19 @@ const AdminPage = () => {
               {f === 'all' ? t('filterAll')
                 : f === 'morning' ? t('filterMorning')
                 : f === 'evening' ? t('filterEvening')
-                : t('filterBoth')}
+                : f === 'both' ? t('filterBoth')
+                : t('filterOther')}
             </button>
           ))}
         </div>
 
         {/* ── Stats ── */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-3">
           {[
             { label: t('total'),   value: adhkar.length, icon: '📿' },
             { label: t('morning'), value: adhkar.filter(d => d.category === 'morning' || d.category === 'both').length, icon: '☀️' },
             { label: t('evening'), value: adhkar.filter(d => d.category === 'evening' || d.category === 'both').length, icon: '🌙' },
+            { label: t('other'),   value: adhkar.filter(d => d.category === 'other').length, icon: '📿' },
           ].map(s => (
             <div key={s.label} className="glass-card rounded-2xl p-3 text-center">
               <p className="text-xl mb-0.5">{s.icon}</p>

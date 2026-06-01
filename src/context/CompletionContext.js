@@ -150,11 +150,15 @@ export const CompletionProvider = ({ children }) => {
             deviceLabel: data.deviceLabel || '',
             morningCount: 0,
             eveningCount: 0,
+            otherCount:   0,
             total:       0,
             lastDate:    data.date,
           };
         }
-        counts[key][data.category === 'morning' ? 'morningCount' : 'eveningCount']++;
+        const countKey = data.category === 'morning' ? 'morningCount'
+                        : data.category === 'evening' ? 'eveningCount'
+                        : 'otherCount';
+        counts[key][countKey]++;
         counts[key].total++;
         if (data.date > counts[key].lastDate) counts[key].lastDate = data.date;
       });

@@ -92,8 +92,9 @@ const AdhkarReadingPage = () => {
   const categoryLabels = {
     morning: { label: t('morningAdhkar'), desc: t('morningDesc') },
     evening: { label: t('eveningAdhkar'), desc: t('eveningDesc') },
+    other:   { label: t('otherAdhkar'),   desc: t('otherDesc')   },
   };
-  const label = categoryLabels[category] || { label: t('morningAdhkar'), desc: '' };
+  const label = categoryLabels[category] || { label: t('otherAdhkar'), desc: '' };
 
   if (loading) {
     return (

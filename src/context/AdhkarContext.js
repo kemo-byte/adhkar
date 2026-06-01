@@ -98,7 +98,9 @@ export const AdhkarProvider = ({ children }) => {
   // ── Helpers ──────────────────────────────────────────────────
   const getByCategory = (category) =>
     state.adhkar.filter(d =>
-      d.category === category || d.category === 'both'
+      category === 'other'
+        ? d.category === 'other'
+        : d.category === category || d.category === 'both'
     ).sort((a, b) => (a.order || 0) - (b.order || 0));
 
   return (

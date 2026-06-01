@@ -19,6 +19,7 @@ const AddDhikrModal = ({ onClose, editItem = null }) => {
     { value: 'morning', label: t('morningLabel') },
     { value: 'evening', label: t('eveningLabel') },
     { value: 'both',    label: t('bothLabel')    },
+    { value: 'other',   label: t('otherLabel')   },
   ];
 
   const handleSubmit = async e => {

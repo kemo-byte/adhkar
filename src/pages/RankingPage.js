@@ -27,6 +27,7 @@ const RankingPage = () => {
   const total  = getTotalCompletions();
   const morningDone = isCompletedToday('morning');
   const eveningDone = isCompletedToday('evening');
+  const otherDone   = isCompletedToday('other');
   const displayName = userName || deviceLabel;
 
   // Find my position in all-time rankings
@@ -115,7 +116,7 @@ const RankingPage = () => {
             </div>
             <div className="flex flex-col items-center py-2 rounded-xl bg-green-50 dark:bg-green-900/20">
               <span className="text-xl font-bold text-green-600 dark:text-green-400">
-                {morningDone && eveningDone ? '✓' : morningDone || eveningDone ? '½' : '0'}
+                {morningDone && eveningDone && otherDone ? '✓' : (morningDone || eveningDone || otherDone) ? '½' : '0'}
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400">{t('todayStatus')}</span>
             </div>
@@ -127,13 +128,19 @@ const RankingPage = () => {
               ${morningDone
                 ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'
                 : 'bg-slate-100 dark:bg-navy-800 text-slate-400 dark:text-slate-500'}`}>
-              🌅 {t('morningAdhkar')} {morningDone ? '✓' : '—'}
+              🌅 {morningDone ? '✓' : '—'}
             </div>
             <div className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold
               ${eveningDone
                 ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                 : 'bg-slate-100 dark:bg-navy-800 text-slate-400 dark:text-slate-500'}`}>
-              🌙 {t('eveningAdhkar')} {eveningDone ? '✓' : '—'}
+              🌙 {eveningDone ? '✓' : '—'}
+            </div>
+            <div className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold
+              ${otherDone
+                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
+                : 'bg-slate-100 dark:bg-navy-800 text-slate-400 dark:text-slate-500'}`}>
+              📿 {otherDone ? '✓' : '—'}
             </div>
           </div>
         </div>
@@ -205,7 +212,7 @@ const RankingPage = () => {
                           {isMe && <span className="text-xs text-gold-500 ml-1">({t('you')})</span>}
                         </p>
                         <p className="text-xs text-slate-400 dark:text-slate-500">
-                          {r.deviceLabel} • {r.category === 'morning' ? '🌅' : '🌙'}
+                          {r.deviceLabel} • {r.category === 'morning' ? '🌅' : r.category === 'evening' ? '🌙' : '📿'}
                         </p>
                       </div>
 
@@ -213,8 +220,10 @@ const RankingPage = () => {
                       <span className={`px-2 py-1 rounded-lg text-xs font-semibold
                         ${r.category === 'morning'
                           ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'
-                          : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}`}>
-                        {r.category === 'morning' ? t('morning') : t('evening')}
+                          : r.category === 'evening'
+                          ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                          : 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300'}`}>
+                        {r.category === 'morning' ? t('morning') : r.category === 'evening' ? t('evening') : t('other')}
                       </span>
                     </div>
                   );
@@ -257,7 +266,7 @@ const RankingPage = () => {
                           {isMe && <span className="text-xs text-gold-500 ml-1">({t('you')})</span>}
                         </p>
                         <p className="text-xs text-slate-400 dark:text-slate-500">
-                          {r.deviceLabel} • 🌅 {r.morningCount} • 🌙 {r.eveningCount}
+                          {r.deviceLabel} • 🌅 {r.morningCount} • 🌙 {r.eveningCount} • 📿 {r.otherCount || 0}
                         </p>
                       </div>
 
