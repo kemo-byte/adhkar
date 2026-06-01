@@ -20,7 +20,6 @@ const HomePage = () => {
 
   const morningDone = isCompletedToday('morning');
   const eveningDone = isCompletedToday('evening');
-  const otherDone   = isCompletedToday('other');
   const totalCompletions = getTotalCompletions();
   const streak = getStreak();
 
@@ -114,9 +113,6 @@ const HomePage = () => {
               <span className={`text-sm ${eveningDone ? 'text-blue-500' : 'text-slate-400 dark:text-slate-500'}`}>
                 🌙 {eveningDone ? '✓' : '—'}
               </span>
-              <span className={`text-sm ${otherDone ? 'text-green-500' : 'text-slate-400 dark:text-slate-500'}`}>
-                📿 {otherDone ? '✓' : '—'}
-              </span>
             </div>
           </div>
         </div>
@@ -189,7 +185,7 @@ const HomePage = () => {
           className={`w-full glass-card rounded-3xl p-5 flex items-center gap-4
                      hover:border-gold-400 dark:hover:border-gold-500 border-2
                      transition-all duration-200 hover:shadow-xl group active:scale-95
-                     ${otherDone ? 'border-green-400 dark:border-green-500' : 'border-transparent'}`}
+                     border-transparent`}
         >
           <div className="w-14 h-14 rounded-2xl bg-green-100 dark:bg-green-900/40 flex items-center justify-center shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -199,9 +195,6 @@ const HomePage = () => {
           <div className="flex-1 text-end rtl:text-start">
             <p className="font-bold text-lg text-slate-800 dark:text-slate-100">{t('otherAdhkar')}</p>
             <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{t('otherDesc')}</p>
-            {otherDone && (
-              <p className="text-xs text-green-500 dark:text-green-400 font-semibold mt-1">{t('completed')}</p>
-            )}
           </div>
           <svg xmlns="http://www.w3.org/2000/svg"
             className="w-5 h-5 text-slate-400 group-hover:text-gold-500 transition-colors rtl:rotate-180"

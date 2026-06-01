@@ -103,6 +103,9 @@ export const CompletionProvider = ({ children }) => {
 
   // ── Record a completion (local + Firestore) ─────────────────────
   const recordCompletion = useCallback(async (category) => {
+    // "other" adhkar don't participate in completion/ranking system
+    if (category === 'other') return;
+
     const today = new Date();
     const dateStr = today.toISOString().split('T')[0]; // "2025-05-28"
     const dateKey = `${dateStr}_${category}`;
@@ -150,20 +153,20 @@ export const CompletionProvider = ({ children }) => {
             deviceLabel: data.deviceLabel || '',
             morningCount: 0,
             eveningCount: 0,
-            otherCount:   0,
             total:       0,
             lastDate:    data.date,
           };
         }
-        const countKey = data.category === 'morning' ? 'morningCount'
-                        : data.category === 'evening' ? 'eveningCount'
-                        : 'otherCount';
-        counts[key][countKey]++;
-        counts[key].total++;
+        // Only count morning/evening completions for rankings
+        if (data.category === 'morning' || data.category === 'evening') {
+          const countKey = data.category === 'morning' ? 'morningCount' : 'eveningCount';
+          counts[key][countKey]++;
+          counts[key].total++;
+        }
         if (data.date > counts[key].lastDate) counts[key].lastDate = data.date;
       });
 
-      const ranked = Object.values(counts).sort((a, b) => b.total - a.total);
+      const ranked = Object.values(counts).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
       dispatch({ type: 'SET_RANKINGS', payload: ranked });
     } catch (err) {
       console.warn('Failed to fetch rankings:', err.message);
@@ -183,10 +186,9 @@ export const CompletionProvider = ({ children }) => {
         limit(50),
       );
       const snap = await getDocs(q);
-      const items = snap.docs.map(d => ({
-        id:         d.id,
-        ...d.data(),
-      }));
+      const items = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(d => d.category !== 'other');
       dispatch({ type: 'SET_TODAY_RANKINGS', payload: items });
     } catch (err) {
       console.warn('Failed to fetch today rankings:', err.message);

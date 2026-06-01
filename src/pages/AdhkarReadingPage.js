@@ -30,8 +30,9 @@ const AdhkarReadingPage = () => {
   // Reset counter when dhikr changes
   useEffect(() => { setCounter(0); }, [index]);
 
-  // Check if already completed today
-  const alreadyCompleted = isCompletedToday(category);
+  const isOther = category === 'other';
+  // Check if already completed today (not for "other" — no ranking)
+  const alreadyCompleted = !isOther && isCompletedToday(category);
 
   // ── Navigation ────────────────────────────────────────────
   const goNext = useCallback(() => {
@@ -76,6 +77,7 @@ const AdhkarReadingPage = () => {
   // ── Auto-detect completion of last dhikr ──────────────────
   useEffect(() => {
     if (
+      !isOther &&
       total > 0 &&
       index === total - 1 &&
       current &&
@@ -85,7 +87,7 @@ const AdhkarReadingPage = () => {
     ) {
       setAllDone(true);
     }
-  }, [index, counter, total, current, allDone, alreadyCompleted]);
+  }, [index, counter, total, current, allDone, alreadyCompleted, isOther]);
 
   const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
 
@@ -282,7 +284,7 @@ const AdhkarReadingPage = () => {
       </div>
 
       {/* ── Completion celebration modal ── */}
-      {showCompletion && <CompletionModal />}
+      {showCompletion && !isOther && <CompletionModal />}
     </div>
   );
 };
