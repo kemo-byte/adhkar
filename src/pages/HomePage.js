@@ -1,5 +1,5 @@
 // src/pages/HomePage.js
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import LanguageToggle from '../components/LanguageToggle';
@@ -22,7 +22,11 @@ const HomePage = () => {
   const eveningDone = isCompletedToday('evening');
   const totalCompletions = getTotalCompletions();
   const streak = getStreak();
-
+    useEffect(()=>{
+      setTimeout(() => {
+        setShowIntro(false)
+      }, 10000);
+    })
   return (
     <div
       dir={isRTL ? 'rtl' : 'ltr'}
