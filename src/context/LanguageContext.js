@@ -1,5 +1,5 @@
 // src/context/LanguageContext.js
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const translations = {
   ar: {
@@ -314,7 +314,13 @@ const translations = {
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
-  const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'ar');
+  const [lang, setLang] = useState(() => {
+    const saved = localStorage.getItem('lang');
+    if (saved) return saved;
+    // Detect device language: if English, default to 'en'
+    const deviceLang = navigator.language || navigator.userLanguage || 'ar';
+    return deviceLang.startsWith('en') ? 'en' : 'ar';
+  });
 
   const toggleLang = () => {
     const next = lang === 'ar' ? 'en' : 'ar';
@@ -333,6 +339,23 @@ export const LanguageProvider = ({ children }) => {
     return str;
   };
   const isRTL = lang === 'ar';
+
+  // Dynamically update document title, html lang/dir, and manifest based on language
+  useEffect(() => {
+    const html = document.documentElement;
+    html.setAttribute('lang', lang);
+    html.setAttribute('dir', isRTL ? 'rtl' : 'ltr');
+
+    document.title = `${t('appName')} - ${t('appSubtitle')}`;
+
+    const manifestLink = document.getElementById('manifest-link');
+    if (manifestLink) {
+      manifestLink.setAttribute('href', isRTL
+        ? `${process.env.PUBLIC_URL}/manifest.json`
+        : `${process.env.PUBLIC_URL}/manifest.en.json`
+      );
+    }
+  }, [lang, isRTL, t]);
 
   return (
     <LanguageContext.Provider value={{ lang, toggleLang, t, isRTL }}>
