@@ -328,6 +328,7 @@ export const LanguageProvider = ({ children }) => {
     localStorage.setItem('lang', next);
   };
 
+  // eslint-disable-next-line
   const t = (key, replacements) => {
     let str = translations[lang]?.[key] ?? translations['ar'][key] ?? key;
     // Support simple {count} style replacements
@@ -338,7 +339,8 @@ export const LanguageProvider = ({ children }) => {
     }
     return str;
   };
-  const isRTL = lang === 'ar';
+  const isRTL
+   = lang === 'ar';
 
   // Dynamically update document title, html lang/dir, and manifest based on language
   useEffect(() => {
