@@ -1,0 +1,16 @@
+# Netlify configuration for React Zero to Hero (Create React App)
+# This file tells Netlify how to build and deploy the site.
+
+[build]
+  # Command to build the production bundle
+  command = "npm run build"
+  # Directory that contains the built site to publish
+  publish = "build"
+
+# SPA fallback so client-side routes (e.g. /learn/:slug, /progress)
+# resolve to index.html instead of returning 404.
+# This mirrors public/_redirects and is kept here for clarity.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
