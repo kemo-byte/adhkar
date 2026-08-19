@@ -9,7 +9,12 @@ import { LanguageProvider }   from './context/LanguageContext';
 import { CompletionProvider } from './context/CompletionContext';
 import ProtectedRoute         from './components/ProtectedRoute';
 import { useLang }            from './context/LanguageContext';
-import { startNotificationScheduler } from './utils/notificationScheduler';
+import {
+  isNativeNotificationPlatform,
+  loadNotificationSettings,
+  scheduleNativeNotifications,
+  startNotificationScheduler,
+} from './utils/notificationScheduler';
 
 import HomePage          from './pages/HomePage';
 import AdhkarReadingPage from './pages/AdhkarReadingPage';
@@ -21,11 +26,22 @@ import RankingPage       from './pages/RankingPage';
 const NotificationScheduler = () => {
   const { t } = useLang();
 
-  React.useEffect(() => startNotificationScheduler({
-    title: t('notificationTitle'),
-    morning: t('morningNotificationMessage'),
-    evening: t('eveningNotificationMessage'),
-  }), [t]);
+  React.useEffect(() => {
+    const messages = {
+      title: t('notificationTitle'),
+      morning: t('morningNotificationMessage'),
+      evening: t('eveningNotificationMessage'),
+    };
+
+    if (isNativeNotificationPlatform()) {
+      scheduleNativeNotifications(loadNotificationSettings(), messages).catch(error => {
+        console.warn('[Notifications] Native scheduling failed:', error);
+      });
+      return undefined;
+    }
+
+    return startNotificationScheduler(messages);
+  }, [t]);
 
   return null;
 };

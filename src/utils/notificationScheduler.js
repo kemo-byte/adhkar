@@ -1,5 +1,12 @@
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
 const STORAGE_KEY = 'adhkar-notification-settings';
 const SENT_KEY = 'adhkar-notifications-sent';
+const MORNING_NOTIFICATION_ID = 1001;
+const EVENING_NOTIFICATION_ID = 1002;
+
+export const isNativeNotificationPlatform = () => Capacitor.isNativePlatform();
 
 export const DEFAULT_NOTIFICATION_SETTINGS = {
   enabled: false,
@@ -18,6 +25,52 @@ export const loadNotificationSettings = () => {
 
 export const saveNotificationSettings = settings => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+};
+
+const nextDailyTime = time => {
+  const [hour, minute] = time.split(':').map(Number);
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  if (date <= new Date()) date.setDate(date.getDate() + 1);
+  return date;
+};
+
+export const requestNativeNotificationPermission = async () => {
+  const permission = await LocalNotifications.requestPermissions();
+  return permission.display;
+};
+
+export const scheduleNativeNotifications = async (settings, messages) => {
+  if (!isNativeNotificationPlatform()) return false;
+
+  await LocalNotifications.cancel({
+    notifications: [
+      { id: MORNING_NOTIFICATION_ID },
+      { id: EVENING_NOTIFICATION_ID },
+    ],
+  });
+
+  if (!settings.enabled) return true;
+
+  const notifications = [
+    {
+      id: MORNING_NOTIFICATION_ID,
+      title: messages.title,
+      body: messages.morning,
+      schedule: { at: nextDailyTime(settings.morning), repeats: true, every: 'day' },
+      extra: { category: 'morning' },
+    },
+    {
+      id: EVENING_NOTIFICATION_ID,
+      title: messages.title,
+      body: messages.evening,
+      schedule: { at: nextDailyTime(settings.evening), repeats: true, every: 'day' },
+      extra: { category: 'evening' },
+    },
+  ];
+
+  await LocalNotifications.schedule({ notifications });
+  return true;
 };
 
 const getSentNotifications = () => {
@@ -79,7 +132,8 @@ export const startNotificationScheduler = messages => {
   return () => window.clearInterval(interval);
 };
 
-export const requestNotificationPermission = () => {
-  if (!('Notification' in window)) return Promise.resolve('unsupported');
+export const requestNotificationPermission = async () => {
+  if (isNativeNotificationPlatform()) return requestNativeNotificationPermission();
+  if (!('Notification' in window)) return 'unsupported';
   return Notification.requestPermission();
 };

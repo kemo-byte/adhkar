@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useLang } from '../context/LanguageContext';
 import {
+  isNativeNotificationPlatform,
   loadNotificationSettings,
   requestNotificationPermission,
   saveNotificationSettings,
+  scheduleNativeNotifications,
 } from '../utils/notificationScheduler';
 
 const NotificationSettings = () => {
   const { t, isRTL } = useLang();
+  const isNative = isNativeNotificationPlatform();
   const [settings, setSettings] = useState(loadNotificationSettings);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('');
@@ -28,7 +31,14 @@ const NotificationSettings = () => {
     }
 
     saveNotificationSettings(settings);
-    setStatus(settings.enabled ? t('notificationsSaved') : t('notificationsOff'));
+    if (isNative) {
+      await scheduleNativeNotifications(settings, {
+        title: t('notificationTitle'),
+        morning: t('morningNotificationMessage'),
+        evening: t('eveningNotificationMessage'),
+      });
+    }
+    setStatus(settings.enabled ? t(isNative ? 'nativeNotificationsSaved' : 'notificationsSaved') : t('notificationsOff'));
   };
 
   useEffect(() => {
@@ -49,7 +59,9 @@ const NotificationSettings = () => {
 
       {open && (
         <form onSubmit={save} className="mt-4 space-y-4">
-          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{t('notificationOfflineNote')}</p>
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            {t(isNative ? 'nativeNotificationOfflineNote' : 'notificationOfflineNote')}
+          </p>
           <label className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
             <span>{t('enableNotifications')}</span>
             <input
