@@ -8,6 +8,8 @@ import { AdhkarProvider }     from './context/AdhkarContext';
 import { LanguageProvider }   from './context/LanguageContext';
 import { CompletionProvider } from './context/CompletionContext';
 import ProtectedRoute         from './components/ProtectedRoute';
+import { useLang }            from './context/LanguageContext';
+import { startNotificationScheduler } from './utils/notificationScheduler';
 
 import HomePage          from './pages/HomePage';
 import AdhkarReadingPage from './pages/AdhkarReadingPage';
@@ -15,6 +17,18 @@ import LoginPage         from './pages/LoginPage';
 import RegisterPage      from './pages/RegisterPage';
 import AdminPage         from './pages/AdminPage';
 import RankingPage       from './pages/RankingPage';
+
+const NotificationScheduler = () => {
+  const { t } = useLang();
+
+  React.useEffect(() => startNotificationScheduler({
+    title: t('notificationTitle'),
+    morning: t('morningNotificationMessage'),
+    evening: t('eveningNotificationMessage'),
+  }), [t]);
+
+  return null;
+};
 
 const App = () => {
   return (
@@ -24,6 +38,7 @@ const App = () => {
           <CompletionProvider>
             <LanguageProvider>
               <BrowserRouter>
+                <NotificationScheduler />
                 <Routes>
                   <Route path="/"                 element={<HomePage />} />
                   <Route path="/adhkar/:category" element={<AdhkarReadingPage />} />

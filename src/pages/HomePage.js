@@ -8,6 +8,7 @@ import { useAdhkar }      from '../context/AdhkarContext';
 import { useAuth }        from '../context/AuthContext';
 import { useLang }        from '../context/LanguageContext';
 import { useCompletion }  from '../context/CompletionContext';
+import NotificationSettings from '../components/NotificationSettings';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -216,6 +217,8 @@ const HomePage = () => {
           </svg>
         </button>
       </div>
+
+      <NotificationSettings />
 
       {/* ── Action buttons ── */}
       <div className="w-full max-w-sm flex gap-3">

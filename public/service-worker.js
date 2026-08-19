@@ -7,7 +7,7 @@
 // • Skips Firebase/Firestore requests (handled by Firebase SDK).
 // ─────────────────────────────────────────────────────────────
 
-const CACHE_NAME    = 'adhkar-cache-v2';
+const CACHE_NAME    = 'adhkar-cache-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -99,5 +99,20 @@ self.addEventListener('fetch', event => {
           return new Response('', { status: 408 });
         });
       })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+      const existing = windowClients.find(client => 'focus' in client);
+      if (existing) {
+        existing.navigate(targetUrl);
+        return existing.focus();
+      }
+      return clients.openWindow(targetUrl);
+    })
   );
 });
