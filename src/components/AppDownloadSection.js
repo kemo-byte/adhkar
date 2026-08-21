@@ -7,7 +7,7 @@ const AppDownloadSection = () => {
   const [showIosNotice, setShowIosNotice] = useState(false);
 
   // Direct Android App download link (configurable via env or fallback)
-  const androidDownloadUrl = process.env.REACT_APP_ANDROID_DOWNLOAD_URL || '#';
+  const androidDownloadUrl = process.env.REACT_APP_ANDROID_DOWNLOAD_URL || '/adhkar.apk';
 
   const handleIosClick = (e) => {
     e.preventDefault();
