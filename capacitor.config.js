@@ -1,6 +1,6 @@
 const config = {
   appId: 'com.kemobyte.adhkar',
-  appName: 'Al-Khulasa Al-Hasnaa',
+  appName: 'Adhkar',
   webDir: 'build',
   bundledWebRuntime: false,
   plugins: {
