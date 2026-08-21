@@ -39,6 +39,16 @@ const translations = {
     morningNotificationMessage: 'حان وقت أذكار الصباح',
     eveningNotificationMessage: 'حان وقت أذكار المساء',
 
+    // App Download
+    downloadAppTitle:  'تحميل تطبيق الهاتف',
+    downloadAppDesc:   'حمل التطبيق لقراءة الأذكار مباشرة ودون الحاجة لإنترنت',
+    googlePlayBtn:     'Google Play',
+    appStoreBtn:       'App Store',
+    androidLabel:      'Android',
+    iosLabel:          'iOS',
+    comingSoon:        'قريباً',
+    notAvailableIos:   'نسخة iOS غير متوفرة حالياً — قريباً إن شاء الله',
+
     // Intro banner
     introBanner:      'الأذكار اليومية سُنَّة نبوية عظيمة تُحصِّن المسلم وتُقرِّبه من الله',
     morningTime:      ' أذكار الصباح: من الفجر حتى طلوع الشمس',
@@ -208,6 +218,16 @@ const translations = {
     notificationTitle: 'Adhkar reminder',
     morningNotificationMessage: 'It is time for Morning Adhkar',
     eveningNotificationMessage: 'It is time for Evening Adhkar',
+
+    // App Download
+    downloadAppTitle:  'Download App',
+    downloadAppDesc:   'Get the app for easy offline access to daily adhkar',
+    googlePlayBtn:     'Google Play',
+    appStoreBtn:       'App Store',
+    androidLabel:      'Android',
+    iosLabel:          'iOS',
+    comingSoon:        'Coming Soon',
+    notAvailableIos:   'iOS version is not available yet — coming soon!',
 
     // Intro banner
     introBanner:      'Daily Adhkar is a great Sunnah that protects the Muslim and brings them closer to Allah',

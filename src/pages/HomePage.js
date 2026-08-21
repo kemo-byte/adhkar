@@ -9,6 +9,7 @@ import { useAuth }        from '../context/AuthContext';
 import { useLang }        from '../context/LanguageContext';
 import { useCompletion }  from '../context/CompletionContext';
 import NotificationSettings from '../components/NotificationSettings';
+import AppDownloadSection from '../components/AppDownloadSection';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -219,6 +220,9 @@ const HomePage = () => {
       </div>
 
       <NotificationSettings />
+
+      {/* ── App Download Section ── */}
+      <AppDownloadSection />
 
       {/* ── Action buttons ── */}
       <div className="w-full max-w-sm flex gap-3">
